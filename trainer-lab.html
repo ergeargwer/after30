@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AFTER30 訓練台實機試驗</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { max-width: 1100px; margin: 0 auto; padding: 1.5rem; background: #111827; color: #f3f4f6; }
+    button { padding: .6rem 1rem; margin: .25rem; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .5; }
+    .panel { background: #1f2937; border-radius: .5rem; padding: 1rem; margin: 1rem 0; }
+    .metrics { display: flex; flex-wrap: wrap; gap: 2rem; }
+    .metric strong { display: block; font-size: 1.6rem; }
+    .warning { color: #fca5a5; font-weight: bold; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #log { max-height: 32rem; overflow: auto; padding-left: 1.5rem; }
+    #log li { border-bottom: 1px solid #4b5563; padding: .5rem 0; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>訓練台實機試驗</h1>
+  <p>ThinkRider XX／FTMS Indoor Bike Data</p>
+  <p id="unsupported" class="warning" hidden>此環境不支援 Web Bluetooth。請使用桌面版 Chrome，並透過 HTTPS 或 localhost 開啟。</p>
+
+  <section class="panel">
+    <button id="connect" type="button">連線</button>
+    <button id="reconnect" type="button" disabled>重連</button>
+    <button id="disconnect" type="button" disabled>斷開</button>
+    <button id="export" type="button">匯出 log</button>
+    <p>狀態：<span id="status" role="status">未連線</span></p>
+    <p id="warning" class="warning" role="alert" hidden></p>
+  </section>
+
+  <section class="panel metrics">
+    <div class="metric">功率 <strong><span id="power">—</span> W</strong></div>
+    <div class="metric">踏頻 <strong><span id="cadence">—</span> RPM</strong></div>
+    <div class="metric">速度 <strong><span id="speed">—</span> km/h</strong></div>
+    <div class="metric">資料年齡 <strong><span id="age">—</span> ms</strong></div>
+  </section>
+
+  <section class="panel">
+    <h2>能力清單</h2>
+    <pre id="features">尚未讀取</pre>
+    <h3>Characteristics UUID</h3>
+    <pre id="characteristics">尚未讀取</pre>
+  </section>
+
+  <section class="panel">
+    <h2>封包 log（最多 500 筆）</h2>
+    <ol id="log"></ol>
+  </section>
+
+  <script>(()=>{function y(a){if(a instanceof DataView)return a;if(a instanceof Uint8Array)return new DataView(a.buffer,a.byteOffset,a.byteLength);throw new TypeError("Expected a DataView or Uint8Array")}function m(a){let e=y(a),n=0;function i(t){if(n+t>e.byteLength)throw new RangeError(`Truncated FTMS packet at byte ${n}`)}return{uint8(){return i(1),e.getUint8(n++)},uint16(){i(2);let t=e.getUint16(n,!0);return n+=2,t},int16(){i(2);let t=e.getInt16(n,!0);return n+=2,t},uint24(){i(3);let t=e.getUint8(n)|e.getUint8(n+1)<<8|e.getUint8(n+2)<<16;return n+=3,t},uint32(){i(4);let t=e.getUint32(n,!0);return n+=4,t}}}function w(a){let e=m(a),n=e.uint16(),i=s=>(n&1<<s)!==0,t={flags:n,speedKmh:null,averageSpeedKmh:null,cadenceRpm:null,averageCadenceRpm:null,totalDistanceM:null,resistanceLevel:null,powerW:null,averagePowerW:null,expendedEnergy:null,heartRateBpm:null,metabolicEquivalent:null,elapsedTimeS:null,remainingTimeS:null};return i(0)||(t.speedKmh=e.uint16()*.01),i(1)&&(t.averageSpeedKmh=e.uint16()*.01),i(2)&&(t.cadenceRpm=e.uint16()*.5),i(3)&&(t.averageCadenceRpm=e.uint16()*.5),i(4)&&(t.totalDistanceM=e.uint24()),i(5)&&(t.resistanceLevel=e.int16()*.1),i(6)&&(t.powerW=e.int16()),i(7)&&(t.averagePowerW=e.int16()),i(8)&&(t.expendedEnergy={total:e.uint16(),perHour:e.uint16(),perMinute:e.uint8()}),i(9)&&(t.heartRateBpm=e.uint8()),i(10)&&(t.metabolicEquivalent=e.uint8()*.1),i(11)&&(t.elapsedTimeS=e.uint16()),i(12)&&(t.remainingTimeS=e.uint16()),t}function E(a){let e=m(a),n=e.uint32(),i=e.uint32(),t=o=>(n&1<<o)!==0,s=o=>(i&1<<o)!==0;return{fitnessMachineFeatures:{averageSpeed:t(0),cadence:t(1),totalDistance:t(2),inclination:t(3),elevationGain:t(4),pace:t(5),stepCount:t(6),resistanceLevel:t(7),strideCount:t(8),expendedEnergy:t(9),heartRate:t(10),metabolicEquivalent:t(11),elapsedTime:t(12),remainingTime:t(13),powerMeasurement:t(14),forceOnBeltAndPowerOutput:t(15),userDataRetention:t(16)},targetSettingFeatures:{speed:s(0),inclination:s(1),resistance:s(2),power:s(3),heartRate:s(4),targetedExpendedEnergy:s(5),targetedStepNumber:s(6),targetedStrideNumber:s(7),targetedDistance:s(8),targetedTrainingTime:s(9),targetedTimeInTwoHeartRateZones:s(10),targetedTimeInThreeHeartRateZones:s(11),targetedTimeInFiveHeartRateZones:s(12),indoorBikeSimulation:s(13),wheelCircumference:s(14),spinDownControl:s(15),targetedCadence:s(16)}}}function g(){return typeof navigator<"u"&&!!navigator.bluetooth}var u=class extends EventTarget{constructor(){super(),this.device=null,this.server=null,this.characteristic=null,this.features=null,this.characteristicUuids=[],this.lastSampleAt=null,this.connected=!1,this._operation=null,this._generation=0,this._onDisconnected=this._onDisconnected.bind(this),this._onValueChanged=this._onValueChanged.bind(this)}get stale(){return this.lastSampleAt===null||Date.now()-this.lastSampleAt>3e3}async connect(){if(this._operation)throw new Error("\u5DF2\u6709\u9023\u7DDA\u64CD\u4F5C\u9032\u884C\u4E2D");if(this.connected)throw new Error("\u8A13\u7DF4\u53F0\u5DF2\u9023\u7DDA");if(!g())throw new Error("\u6B64\u700F\u89BD\u5668\u4E0D\u652F\u63F4 Web Bluetooth");let e=++this._generation,n=(async()=>{let i=await navigator.bluetooth.requestDevice({filters:[{services:[6182]}]});if(e!==this._generation)throw new Error("\u9023\u7DDA\u5DF2\u53D6\u6D88");this.device&&this.device.removeEventListener("gattserverdisconnected",this._onDisconnected),this.device=i,this.device.addEventListener("gattserverdisconnected",this._onDisconnected),await this._open(e)})();this._operation=n;try{await n}finally{this._operation===n&&(this._operation=null)}}async reconnect(){if(this._operation)throw new Error("\u5DF2\u6709\u9023\u7DDA\u64CD\u4F5C\u9032\u884C\u4E2D");if(!this.device)throw new Error("\u5C1A\u672A\u9078\u64C7\u8A13\u7DF4\u53F0");if(this.connected)throw new Error("\u8A13\u7DF4\u53F0\u5DF2\u9023\u7DDA");let e=++this._generation,n=this._open(e);this._operation=n;try{await n}finally{this._operation===n&&(this._operation=null)}}async _open(e){let n=this.device;this.features=null,this.characteristicUuids=[],this.lastSampleAt=null,this.connected=!1;let i=()=>{if(e!==this._generation||n!==this.device)throw new Error("\u9023\u7DDA\u5DF2\u53D6\u6D88")};try{if(!n.gatt)throw new Error("\u88DD\u7F6E\u4E0D\u652F\u63F4 GATT");this.server=await n.gatt.connect(),i();let t=await this.server.getPrimaryService(6182);i();try{let l=await t.getCharacteristic(10956);i();let _=await l.readValue();i(),this.features=E(_)}catch(l){i(),this.features=null,this.dispatchEvent(new CustomEvent("warning",{detail:{message:"\u7121\u6CD5\u8B80\u53D6\u8A13\u7DF4\u53F0\u80FD\u529B",error:l}}))}let s=await t.getCharacteristics();i(),this.characteristicUuids=s.map(l=>l.uuid);let o=await t.getCharacteristic(10962);if(i(),this.characteristic=o,o.addEventListener("characteristicvaluechanged",this._onValueChanged),await o.startNotifications(),i(),!n.gatt.connected)throw new Error("\u8A13\u7DF4\u53F0\u5DF2\u4E2D\u65B7\u9023\u7DDA");this.connected=!0}catch(t){throw this.characteristic&&(this.characteristic.removeEventListener("characteristicvaluechanged",this._onValueChanged),this.characteristic=null),this.connected=!1,this.server=null,n?.gatt?.connected&&n.gatt.disconnect(),t}}_onValueChanged(e){try{let n=e.target.value,i=new Uint8Array(n.buffer,n.byteOffset,n.byteLength),t=Array.from(i,l=>l.toString(16).padStart(2,"0")).join(" "),s=w(n),o=Date.now();this.lastSampleAt=o,this.dispatchEvent(new CustomEvent("sample",{detail:{...s,rawHex:t,timestamp:o}}))}catch(n){this.dispatchEvent(new CustomEvent("error",{detail:{message:"\u7121\u6CD5\u89E3\u6790\u8A13\u7DF4\u53F0\u5C01\u5305",error:n}}))}}_onDisconnected(){this.characteristic&&this.characteristic.removeEventListener("characteristicvaluechanged",this._onValueChanged),this.characteristic=null,this.server=null,this.connected=!1,this.lastSampleAt=null,this.dispatchEvent(new Event("disconnected"))}disconnect(){++this._generation,this.characteristic&&(this.characteristic.removeEventListener("characteristicvaluechanged",this._onValueChanged),this.characteristic=null),this.connected=!1,this.lastSampleAt=null,this.server=null,this.device?.gatt?.connected?this.device.gatt.disconnect():this.dispatchEvent(new Event("disconnected"))}};var c=new u,r=a=>document.getElementById(a),p=[],d=!1;function h(a){r("warning").textContent=a,r("warning").hidden=!a}function f(){let a=g();r("connect").disabled=!a||d||c.connected,r("reconnect").disabled=!a||d||c.connected||!c.device,r("disconnect").disabled=d||!c.connected}function v(){r("age").textContent=c.lastSampleAt===null?"\u2014":String(Math.max(0,Date.now()-c.lastSampleAt)),c.connected&&c.stale?r("status").textContent="\u5DF2\u9023\u7DDA\uFF0C\u7B49\u5F85\u65B0\u8CC7\u6599\u6216\u8CC7\u6599\u5DF2\u903E\u6642":c.connected&&(r("status").textContent="\u5DF2\u9023\u7DDA")}function b(){r("features").textContent=c.features?JSON.stringify(c.features,null,2):"\u7121\u6CD5\u8B80\u53D6\u80FD\u529B\u8CC7\u6599",r("characteristics").textContent=c.characteristicUuids.length?c.characteristicUuids.join(`
+`):"\u6C92\u6709\u53EF\u5217\u51FA\u7684 characteristic"}async function C(a){d=!0,f(),h(""),r("status").textContent="\u9023\u7DDA\u4E2D\u2026";try{await a(),b(),r("status").textContent="\u5DF2\u9023\u7DDA\uFF0C\u7B49\u5F85\u8CC7\u6599"}catch(e){r("status").textContent="\u9023\u7DDA\u5931\u6557",h(`\u9023\u7DDA\u5931\u6557\uFF1A${e?.message||String(e)}`)}finally{d=!1,f()}}r("connect").addEventListener("click",()=>C(()=>c.connect()));r("reconnect").addEventListener("click",()=>C(()=>c.reconnect()));r("disconnect").addEventListener("click",()=>c.disconnect());c.addEventListener("sample",a=>{let e=a.detail;r("power").textContent=e.powerW??"\u2014",r("cadence").textContent=e.cadenceRpm??"\u2014",r("speed").textContent=e.speedKmh??"\u2014",p.push(e),p.length>500&&p.shift();let n=document.createElement("li");n.textContent=`${new Date(e.timestamp).toLocaleString()} | ${e.rawHex} | ${JSON.stringify(e)}`,r("log").appendChild(n),r("log").children.length>500&&r("log").firstElementChild.remove(),v()});c.addEventListener("disconnected",()=>{r("status").textContent="\u5DF2\u65B7\u7DDA",h("\u8A13\u7DF4\u53F0\u5DF2\u65B7\u7DDA\uFF0C\u8ACB\u624B\u52D5\u6309\u300C\u91CD\u9023\u300D\u3002"),f(),v()});c.addEventListener("warning",a=>{h(a.detail.message)});c.addEventListener("error",a=>{h(`${a.detail.message}\uFF1A${a.detail.error?.message||"\u672A\u77E5\u932F\u8AA4"}`)});r("export").addEventListener("click",()=>{let a=new Blob([JSON.stringify(p,null,2)],{type:"application/json"}),e=URL.createObjectURL(a),n=document.createElement("a");n.href=e,n.download=`trainer-log-${Date.now()}.json`,n.click(),setTimeout(()=>URL.revokeObjectURL(e),1e3)});g()||(r("unsupported").hidden=!1);f();setInterval(v,250);})();
+</script>
+</body>
+</html>
